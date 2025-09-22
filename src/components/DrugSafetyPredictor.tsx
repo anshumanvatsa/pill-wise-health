@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, CheckCircle, AlertTriangle, Stethoscope } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Loader2, CheckCircle, AlertTriangle, Stethoscope, Upload, FileText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import safetyCheckImage from "@/assets/safety-check.jpg";
 
@@ -44,6 +45,8 @@ const DrugSafetyPredictor = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [prediction, setPrediction] = useState<string | null>(null);
   const [showResult, setShowResult] = useState(false);
+  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [activeTab, setActiveTab] = useState("manual");
   const { toast } = useToast();
 
   const [formData, setFormData] = useState<FormData>({
@@ -114,6 +117,61 @@ const DrugSafetyPredictor = () => {
       });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleCsvUpload = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!csvFile) {
+      toast({
+        title: "Error",
+        description: "Please select a CSV file to upload.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    setPrediction(null);
+    setShowResult(false);
+
+    try {
+      const formData = new FormData();
+      formData.append("file", csvFile);
+
+      const response = await fetch("http://localhost:8000/predict-csv", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to process CSV file");
+      }
+
+      const result = await response.json();
+      setPrediction(result.prediction || result.result);
+      setShowResult(true);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to process CSV file. Please check the format and try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && file.type === "text/csv") {
+      setCsvFile(file);
+    } else {
+      toast({
+        title: "Error",
+        description: "Please select a valid CSV file.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -204,12 +262,25 @@ const DrugSafetyPredictor = () => {
           >
           <Card className="shadow-2xl border-0 bg-card">
             <CardHeader className="text-center pb-8">
-              <CardTitle className="text-2xl">Patient & Drug Information</CardTitle>
+              <CardTitle className="text-2xl">Drug Safety Analysis</CardTitle>
               <CardDescription>
-                Please fill in all the required information for accurate prediction
+                Choose between manual entry or CSV file upload for batch analysis
               </CardDescription>
             </CardHeader>
             <CardContent>
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <TabsList className="grid w-full grid-cols-2 mb-8">
+                  <TabsTrigger value="manual" className="flex items-center space-x-2">
+                    <FileText className="h-4 w-4" />
+                    <span>Manual Entry</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="csv" className="flex items-center space-x-2">
+                    <Upload className="h-4 w-4" />
+                    <span>CSV Upload</span>
+                  </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="manual">\n
               <form onSubmit={handleSubmit} className="space-y-6">
                 {/* Basic Information */}
                 <div className="space-y-4">
@@ -560,8 +631,70 @@ const DrugSafetyPredictor = () => {
                   </Button>
                 </div>
               </form>
-            </CardContent>
-          </Card>
+            </TabsContent>
+
+            <TabsContent value="csv">
+              <form onSubmit={handleCsvUpload} className="space-y-6">
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold text-foreground border-b border-border pb-2">
+                    CSV File Upload
+                  </h3>
+                  <div className="space-y-4">
+                    <div className="border-2 border-dashed border-border rounded-lg p-8 text-center">
+                      <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                      <Label htmlFor="csv-file" className="text-lg font-medium cursor-pointer">
+                        Upload CSV File
+                      </Label>
+                      <Input
+                        id="csv-file"
+                        type="file"
+                        accept=".csv"
+                        onChange={handleFileChange}
+                        className="mt-2"
+                        required
+                      />
+                      {csvFile && (
+                        <div className="mt-4 p-3 bg-success/10 rounded-lg border border-success/20">
+                          <p className="text-sm text-success font-medium">
+                            Selected: {csvFile.name}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                    
+                    <div className="bg-muted/50 rounded-lg p-4 space-y-2">
+                      <h4 className="font-medium text-foreground">CSV Format Requirements:</h4>
+                      <ul className="text-sm text-muted-foreground space-y-1">
+                        <li>• File must contain all required columns (Age, Sex, Weight_kg, etc.)</li>
+                        <li>• Use comma-separated values format</li>
+                        <li>• First row should contain column headers</li>
+                        <li>• Multiple patient records can be processed at once</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-6">
+                  <Button 
+                    type="submit" 
+                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-3 text-lg"
+                    disabled={isLoading || !csvFile}
+                  >
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Processing CSV...
+                      </>
+                    ) : (
+                      "Analyze CSV Data"
+                    )}
+                  </Button>
+                </div>
+              </form>
+            </TabsContent>
+          </Tabs>
+        </CardContent>
+      </Card>
         </motion.div>
 
         {showResult && prediction && (
