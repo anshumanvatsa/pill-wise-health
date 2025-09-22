@@ -1,0 +1,558 @@
+import { useState } from "react";
+import { motion } from "framer-motion";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Loader2, CheckCircle, AlertTriangle } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+interface FormData {
+  Age: number;
+  Sex: string;
+  Weight_kg: number;
+  Height_cm: number;
+  BMI: number;
+  Ethnicity: string;
+  Comorbidities: string;
+  Known_Allergies: string;
+  Previous_Adverse_Reactions: string;
+  Current_Medications: string;
+  Herbal_Supplements: string;
+  Alcohol_Use: string;
+  Smoking_Status: string;
+  Creatinine_mg_dL: number;
+  eGFR_mL_min: number;
+  ALT_U_L: number;
+  AST_U_L: number;
+  Bilirubin_mg_dL: number;
+  Hemoglobin_g_dL: number;
+  QTc_ms: number;
+  CYP2D6_status: string;
+  CYP2C19_status: string;
+  HLA_B_5701: string;
+  Other_Genetic_Risks: string;
+  Drug_Name: string;
+  Drug_Dose_mg: number;
+  Drug_Route: string;
+  Drug_Frequency: string;
+}
+
+const DrugSafetyPredictor = () => {
+  const [isLoading, setIsLoading] = useState(false);
+  const [prediction, setPrediction] = useState<string | null>(null);
+  const [showResult, setShowResult] = useState(false);
+  const { toast } = useToast();
+
+  const [formData, setFormData] = useState<FormData>({
+    Age: 0,
+    Sex: "",
+    Weight_kg: 0,
+    Height_cm: 0,
+    BMI: 0,
+    Ethnicity: "",
+    Comorbidities: "",
+    Known_Allergies: "",
+    Previous_Adverse_Reactions: "",
+    Current_Medications: "",
+    Herbal_Supplements: "",
+    Alcohol_Use: "",
+    Smoking_Status: "",
+    Creatinine_mg_dL: 0,
+    eGFR_mL_min: 0,
+    ALT_U_L: 0,
+    AST_U_L: 0,
+    Bilirubin_mg_dL: 0,
+    Hemoglobin_g_dL: 0,
+    QTc_ms: 0,
+    CYP2D6_status: "",
+    CYP2C19_status: "",
+    HLA_B_5701: "",
+    Other_Genetic_Risks: "",
+    Drug_Name: "",
+    Drug_Dose_mg: 0,
+    Drug_Route: "",
+    Drug_Frequency: "",
+  });
+
+  const handleInputChange = (field: keyof FormData, value: string | number) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setPrediction(null);
+    setShowResult(false);
+
+    try {
+      const response = await fetch("http://localhost:8000/predict", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formData),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to get prediction");
+      }
+
+      const result = await response.json();
+      setPrediction(result.prediction || result.result);
+      setShowResult(true);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to connect to the prediction service. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background p-4 md:p-8">
+      <div className="max-w-4xl mx-auto space-y-8">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="text-center"
+        >
+          <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
+            💊 Drug Safety Predictor
+          </h1>
+          <p className="text-xl text-muted-foreground">
+            Check if your medicine is safe or harmful.
+          </p>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 40 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.2 }}
+        >
+          <Card className="shadow-2xl border-0 bg-card">
+            <CardHeader className="text-center pb-8">
+              <CardTitle className="text-2xl">Patient & Drug Information</CardTitle>
+              <CardDescription>
+                Please fill in all the required information for accurate prediction
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmit} className="space-y-6">
+                {/* Basic Information */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold text-foreground border-b border-border pb-2">
+                    Basic Information
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="age">Age</Label>
+                      <Input
+                        id="age"
+                        type="number"
+                        value={formData.Age || ""}
+                        onChange={(e) => handleInputChange("Age", parseInt(e.target.value) || 0)}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="sex">Sex</Label>
+                      <Select value={formData.Sex} onValueChange={(value) => handleInputChange("Sex", value)}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select sex" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Male">Male</SelectItem>
+                          <SelectItem value="Female">Female</SelectItem>
+                          <SelectItem value="Other">Other</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="weight">Weight (kg)</Label>
+                      <Input
+                        id="weight"
+                        type="number"
+                        step="0.1"
+                        value={formData.Weight_kg || ""}
+                        onChange={(e) => handleInputChange("Weight_kg", parseFloat(e.target.value) || 0)}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="height">Height (cm)</Label>
+                      <Input
+                        id="height"
+                        type="number"
+                        value={formData.Height_cm || ""}
+                        onChange={(e) => handleInputChange("Height_cm", parseInt(e.target.value) || 0)}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="bmi">BMI</Label>
+                      <Input
+                        id="bmi"
+                        type="number"
+                        step="0.1"
+                        value={formData.BMI || ""}
+                        onChange={(e) => handleInputChange("BMI", parseFloat(e.target.value) || 0)}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="ethnicity">Ethnicity</Label>
+                      <Input
+                        id="ethnicity"
+                        value={formData.Ethnicity}
+                        onChange={(e) => handleInputChange("Ethnicity", e.target.value)}
+                        required
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Medical History */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold text-foreground border-b border-border pb-2">
+                    Medical History
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="comorbidities">Comorbidities</Label>
+                      <Input
+                        id="comorbidities"
+                        value={formData.Comorbidities}
+                        onChange={(e) => handleInputChange("Comorbidities", e.target.value)}
+                        placeholder="e.g., Diabetes, Hypertension"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="allergies">Known Allergies</Label>
+                      <Input
+                        id="allergies"
+                        value={formData.Known_Allergies}
+                        onChange={(e) => handleInputChange("Known_Allergies", e.target.value)}
+                        placeholder="e.g., Penicillin, Peanuts"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="adverse">Previous Adverse Reactions</Label>
+                      <Input
+                        id="adverse"
+                        value={formData.Previous_Adverse_Reactions}
+                        onChange={(e) => handleInputChange("Previous_Adverse_Reactions", e.target.value)}
+                        placeholder="Previous drug reactions"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="current-meds">Current Medications</Label>
+                      <Input
+                        id="current-meds"
+                        value={formData.Current_Medications}
+                        onChange={(e) => handleInputChange("Current_Medications", e.target.value)}
+                        placeholder="Current medications"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="supplements">Herbal Supplements</Label>
+                      <Input
+                        id="supplements"
+                        value={formData.Herbal_Supplements}
+                        onChange={(e) => handleInputChange("Herbal_Supplements", e.target.value)}
+                        placeholder="Herbal supplements"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Lifestyle */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold text-foreground border-b border-border pb-2">
+                    Lifestyle
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="alcohol">Alcohol Use</Label>
+                      <Select value={formData.Alcohol_Use} onValueChange={(value) => handleInputChange("Alcohol_Use", value)}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select alcohol use" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Yes">Yes</SelectItem>
+                          <SelectItem value="No">No</SelectItem>
+                          <SelectItem value="Sometimes">Sometimes</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="smoking">Smoking Status</Label>
+                      <Select value={formData.Smoking_Status} onValueChange={(value) => handleInputChange("Smoking_Status", value)}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select smoking status" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Yes">Yes</SelectItem>
+                          <SelectItem value="No">No</SelectItem>
+                          <SelectItem value="Former">Former</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Lab Values */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold text-foreground border-b border-border pb-2">
+                    Laboratory Values
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="creatinine">Creatinine (mg/dL)</Label>
+                      <Input
+                        id="creatinine"
+                        type="number"
+                        step="0.01"
+                        value={formData.Creatinine_mg_dL || ""}
+                        onChange={(e) => handleInputChange("Creatinine_mg_dL", parseFloat(e.target.value) || 0)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="egfr">eGFR (mL/min)</Label>
+                      <Input
+                        id="egfr"
+                        type="number"
+                        value={formData.eGFR_mL_min || ""}
+                        onChange={(e) => handleInputChange("eGFR_mL_min", parseInt(e.target.value) || 0)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="alt">ALT (U/L)</Label>
+                      <Input
+                        id="alt"
+                        type="number"
+                        value={formData.ALT_U_L || ""}
+                        onChange={(e) => handleInputChange("ALT_U_L", parseInt(e.target.value) || 0)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="ast">AST (U/L)</Label>
+                      <Input
+                        id="ast"
+                        type="number"
+                        value={formData.AST_U_L || ""}
+                        onChange={(e) => handleInputChange("AST_U_L", parseInt(e.target.value) || 0)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="bilirubin">Bilirubin (mg/dL)</Label>
+                      <Input
+                        id="bilirubin"
+                        type="number"
+                        step="0.01"
+                        value={formData.Bilirubin_mg_dL || ""}
+                        onChange={(e) => handleInputChange("Bilirubin_mg_dL", parseFloat(e.target.value) || 0)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="hemoglobin">Hemoglobin (g/dL)</Label>
+                      <Input
+                        id="hemoglobin"
+                        type="number"
+                        step="0.1"
+                        value={formData.Hemoglobin_g_dL || ""}
+                        onChange={(e) => handleInputChange("Hemoglobin_g_dL", parseFloat(e.target.value) || 0)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="qtc">QTc (ms)</Label>
+                      <Input
+                        id="qtc"
+                        type="number"
+                        value={formData.QTc_ms || ""}
+                        onChange={(e) => handleInputChange("QTc_ms", parseInt(e.target.value) || 0)}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Genetic Information */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold text-foreground border-b border-border pb-2">
+                    Genetic Information
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="cyp2d6">CYP2D6 Status</Label>
+                      <Input
+                        id="cyp2d6"
+                        value={formData.CYP2D6_status}
+                        onChange={(e) => handleInputChange("CYP2D6_status", e.target.value)}
+                        placeholder="e.g., Normal, Poor metabolizer"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="cyp2c19">CYP2C19 Status</Label>
+                      <Input
+                        id="cyp2c19"
+                        value={formData.CYP2C19_status}
+                        onChange={(e) => handleInputChange("CYP2C19_status", e.target.value)}
+                        placeholder="e.g., Normal, Poor metabolizer"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="hla">HLA-B*5701</Label>
+                      <Input
+                        id="hla"
+                        value={formData.HLA_B_5701}
+                        onChange={(e) => handleInputChange("HLA_B_5701", e.target.value)}
+                        placeholder="Positive/Negative"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="genetic-risks">Other Genetic Risks</Label>
+                      <Input
+                        id="genetic-risks"
+                        value={formData.Other_Genetic_Risks}
+                        onChange={(e) => handleInputChange("Other_Genetic_Risks", e.target.value)}
+                        placeholder="Other genetic risk factors"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Drug Information */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold text-foreground border-b border-border pb-2">
+                    Drug Information
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="drug-name">Drug Name</Label>
+                      <Input
+                        id="drug-name"
+                        value={formData.Drug_Name}
+                        onChange={(e) => handleInputChange("Drug_Name", e.target.value)}
+                        placeholder="Enter drug name"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="drug-dose">Drug Dose (mg)</Label>
+                      <Input
+                        id="drug-dose"
+                        type="number"
+                        step="0.1"
+                        value={formData.Drug_Dose_mg || ""}
+                        onChange={(e) => handleInputChange("Drug_Dose_mg", parseFloat(e.target.value) || 0)}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="drug-route">Drug Route</Label>
+                      <Input
+                        id="drug-route"
+                        value={formData.Drug_Route}
+                        onChange={(e) => handleInputChange("Drug_Route", e.target.value)}
+                        placeholder="e.g., Oral, IV, IM"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="drug-frequency">Drug Frequency</Label>
+                      <Input
+                        id="drug-frequency"
+                        value={formData.Drug_Frequency}
+                        onChange={(e) => handleInputChange("Drug_Frequency", e.target.value)}
+                        placeholder="e.g., Once daily, Twice daily"
+                        required
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-6">
+                  <Button 
+                    type="submit" 
+                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-3 text-lg"
+                    disabled={isLoading}
+                  >
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Analyzing...
+                      </>
+                    ) : (
+                      "Predict Drug Safety"
+                    )}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        {showResult && prediction && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.5 }}
+          >
+            <Card 
+              className={`shadow-2xl border-0 ${
+                prediction.toLowerCase() === "safe" 
+                  ? "bg-success/10 border-success/20" 
+                  : "bg-destructive/10 border-destructive/20"
+              }`}
+            >
+              <CardContent className="pt-6">
+                <div className="text-center space-y-4">
+                  {prediction.toLowerCase() === "safe" ? (
+                    <>
+                      <CheckCircle className="mx-auto h-16 w-16 text-success" />
+                      <h3 className="text-2xl font-bold text-success">
+                        ✅ This medicine looks Safe
+                      </h3>
+                      <p className="text-muted-foreground">
+                        Based on the provided information, this medication appears to be safe for the patient.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <AlertTriangle className="mx-auto h-16 w-16 text-destructive" />
+                      <h3 className="text-2xl font-bold text-destructive">
+                        ⚠️ This medicine may be Harmful
+                      </h3>
+                      <p className="text-muted-foreground">
+                        Based on the provided information, this medication may pose risks. Please consult your healthcare provider.
+                      </p>
+                    </>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+
+        <motion.footer
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.6, delay: 0.4 }}
+          className="text-center text-muted-foreground"
+        >
+          <p className="text-sm">Powered by XGBoost + AI 💡</p>
+        </motion.footer>
+      </div>
+    </div>
+  );
+};
+
+export default DrugSafetyPredictor;
