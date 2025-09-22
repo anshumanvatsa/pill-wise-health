@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, CheckCircle, AlertTriangle } from "lucide-react";
+import { Loader2, CheckCircle, AlertTriangle, Stethoscope } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import safetyCheckImage from "@/assets/safety-check.jpg";
 
 interface FormData {
   Age: number;
@@ -117,27 +118,90 @@ const DrugSafetyPredictor = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background p-4 md:p-8">
-      <div className="max-w-4xl mx-auto space-y-8">
+    <section id="safety-check" className="py-20 bg-muted/30">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Section Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="text-center"
+          className="text-center mb-12"
         >
-          <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-            💊 Drug Safety Predictor
-          </h1>
-          <p className="text-xl text-muted-foreground">
-            Check if your medicine is safe or harmful.
+          <div className="flex items-center justify-center space-x-3 mb-4">
+            <Stethoscope className="h-8 w-8 text-primary" />
+            <h2 className="text-3xl sm:text-4xl font-bold font-serif text-foreground">
+              Drug Safety Analysis
+            </h2>
+          </div>
+          <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
+            Enter comprehensive patient and medication information for AI-powered safety prediction
           </p>
         </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-        >
+        <div className="grid lg:grid-cols-3 gap-8">
+          {/* Info Card */}
+          <motion.div
+            initial={{ opacity: 0, x: -30 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+            className="lg:col-span-1"
+          >
+            <Card className="h-full shadow-xl border-0 bg-card">
+              <CardContent className="p-6">
+                <div className="space-y-6">
+                  <img 
+                    src={safetyCheckImage} 
+                    alt="Drug Safety Analysis"
+                    className="w-full h-48 object-cover rounded-lg"
+                  />
+                  
+                  <div>
+                    <h3 className="text-xl font-semibold text-foreground mb-3">
+                      Comprehensive Analysis
+                    </h3>
+                    <ul className="space-y-2 text-sm text-muted-foreground">
+                      <li className="flex items-center space-x-2">
+                        <CheckCircle className="h-4 w-4 text-success" />
+                        <span>Patient medical history</span>
+                      </li>
+                      <li className="flex items-center space-x-2">
+                        <CheckCircle className="h-4 w-4 text-success" />
+                        <span>Drug interaction analysis</span>
+                      </li>
+                      <li className="flex items-center space-x-2">
+                        <CheckCircle className="h-4 w-4 text-success" />
+                        <span>Genetic risk factors</span>
+                      </li>
+                      <li className="flex items-center space-x-2">
+                        <CheckCircle className="h-4 w-4 text-success" />
+                        <span>Laboratory value assessment</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div className="bg-primary/5 rounded-lg p-4 border border-primary/20">
+                    <div className="text-sm font-medium text-primary mb-1">
+                      Analysis Time
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      Typically completed in under 3 seconds
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          {/* Main Form */}
+          <motion.div
+            initial={{ opacity: 0, y: 40 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+            className="lg:col-span-2"
+          >
           <Card className="shadow-2xl border-0 bg-card">
             <CardHeader className="text-center pb-8">
               <CardTitle className="text-2xl">Patient & Drug Information</CardTitle>
@@ -505,6 +569,7 @@ const DrugSafetyPredictor = () => {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5 }}
+            className="lg:col-span-3"
           >
             <Card 
               className={`shadow-2xl border-0 ${
@@ -541,17 +606,9 @@ const DrugSafetyPredictor = () => {
             </Card>
           </motion.div>
         )}
-
-        <motion.footer
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.6, delay: 0.4 }}
-          className="text-center text-muted-foreground"
-        >
-          <p className="text-sm">Powered by XGBoost + AI 💡</p>
-        </motion.footer>
+        </div>
       </div>
-    </div>
+    </section>
   );
 };
 
